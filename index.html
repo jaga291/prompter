@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>プロンプター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #0f0f13;
+    color: #e2e2e8;
+    min-height: 100vh;
+  }
+
+  /* ===== 編集画面 ===== */
+  #editor {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+
+  /* ヘッダー */
+  .app-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .app-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    background: linear-gradient(135deg, #a78bfa, #60a5fa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .app-header .badge {
+    font-size: 0.7rem;
+    background: #1e1e2e;
+    color: #7c7c9a;
+    border: 1px solid #2e2e42;
+    border-radius: 20px;
+    padding: 2px 10px;
+    letter-spacing: 0.05em;
+  }
+
+  /* セクションラベル */
+  .section-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #6060a0;
+    margin-bottom: 8px;
+    margin-top: 24px;
+  }
+
+  /* 保存済みリスト */
+  #savedList {
+    margin-bottom: 4px;
+  }
+  .saved-empty {
+    color: #3a3a5a;
+    font-size: 0.85rem;
+    padding: 14px 0 20px;
+    border-bottom: 1px solid #1e1e2e;
+    margin-bottom: 4px;
+  }
+  .saved-list-wrap {
+    border: 1px solid #1e1e2e;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .saved-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #13131c;
+    border-bottom: 1px solid #1e1e2e;
+    transition: background 0.15s;
+  }
+  .saved-item:last-child { border-bottom: none; }
+  .saved-item:hover { background: #17172a; }
+  .saved-item .item-name {
+    flex: 1;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #c8c8e0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .saved-item .item-meta {
+    font-size: 0.75rem;
+    color: #44445a;
+    white-space: nowrap;
+  }
+  .btn-load {
+    padding: 6px 14px;
+    background: #1e2a4a;
+    color: #60a5fa;
+    border: 1px solid #2a3a6a;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .btn-load:hover { background: #253460; }
+  .btn-del {
+    padding: 6px 10px;
+    background: transparent;
+    color: #5a3a3a;
+    border: 1px solid #3a2222;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-del:hover { background: #3a1a1a; color: #e05050; border-color: #6a2a2a; }
+
+  /* テキストエリア */
+  textarea {
+    width: 100%;
+    height: 200px;
+    padding: 14px;
+    font-size: 0.97rem;
+    background: #13131c;
+    color: #e2e2e8;
+    border: 1px solid #1e1e2e;
+    border-radius: 10px;
+    resize: vertical;
+    line-height: 1.75;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: #4040a0; }
+
+  /* 設定行 */
+  .settings-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin-top: 16px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field-label {
+    font-size: 0.72rem;
+    color: #6060a0;
+    letter-spacing: 0.05em;
+  }
+
+  input[type="number"] {
+    width: 90px;
+    padding: 8px 10px;
+    background: #13131c;
+    color: #e2e2e8;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  input[type="number"]:focus { border-color: #4040a0; }
+
+  input[type="text"] {
+    width: 220px;
+    padding: 8px 12px;
+    background: #13131c;
+    color: #e2e2e8;
+    border: 1px solid #1e1e2e;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #4040a0; }
+
+  /* ボタン共通 */
+  .btn {
+    padding: 9px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:hover  { filter: brightness(1.12); }
+
+  .btn-start   { background: linear-gradient(135deg, #7c3aed, #3b82f6); color: #fff; }
+  .btn-save    { background: #1e2a4a; color: #60a5fa; border: 1px solid #2a3a6a; }
+  .btn-align   { background: #1a1a2e; color: #a0a0c8; border: 1px solid #2a2a42; font-weight: 500; }
+
+  /* 保存エリア */
+  .save-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #1a1a2e;
+  }
+
+  /* ===== スクロール画面 ===== */
+  #scroller {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #080810;
+    overflow: hidden;
+    flex-direction: column;
+  }
+
+  /* 保存名バッジ（上部固定） */
+  #scrollTitle {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    padding: 8px 20px;
+    background: rgba(8,8,16,0.85);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #1a1a28;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #scrollTitle .title-text {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #6060a0;
+    letter-spacing: 0.08em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #scrollTitle .title-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #4040a0;
+    flex-shrink: 0;
+  }
+
+  #scrollContent {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+    margin-top: 34px; /* scrollTitle height */
+  }
+
+  #textTrack {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 40px 52px 100vh;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.9;
+    color: #f0f0f8;
+    font-size: 48px;
+  }
+
+  /* スクロール下部コントロール */
+  #controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(8,8,18,0.88);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #1a1a28;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 18px;
+    flex-wrap: wrap;
+  }
+
+  #controls .ctrl-label {
+    font-size: 0.72rem;
+    color: #4a4a70;
+    letter-spacing: 0.06em;
+  }
+
+  .btn-stop    { background: #3a1a1a; color: #f87171; border: 1px solid #5a2a2a; }
+  .btn-stop:hover { background: #4a2020; }
+  .btn-exit    { background: #1a1a2e; color: #6060a0; border: 1px solid #2a2a42; }
+  .btn-ctrl-align { background: #1a1a2e; color: #a0a0c8; border: 1px solid #2a2a42; font-size: 0.8rem; padding: 7px 12px; }
+
+  input[type="range"] {
+    width: 120px;
+    accent-color: #7c3aed;
+    cursor: pointer;
+  }
+
+  .ctrl-val {
+    font-size: 0.85rem;
+    min-width: 34px;
+    text-align: center;
+    color: #8080b0;
+  }
+</style>
+</head>
+<body>
+
+<!-- 編集画面 -->
+<div id="editor">
+  <div class="app-header">
+    <h1>プロンプター</h1>
+    <span class="badge">TELEPROMPTER</span>
+  </div>
+
+  <!-- テキスト入力 -->
+  <div class="section-label">テキスト</div>
+  <textarea id="textInput" placeholder="ここにテキストをペーストしてください…"></textarea>
+
+  <!-- 設定 -->
+  <div class="settings-row">
+    <div class="field">
+      <span class="field-label">スクロール速度（0.5〜10）</span>
+      <input type="number" id="speedInput" value="3" min="0.5" max="10" step="0.5">
+    </div>
+    <div class="field">
+      <span class="field-label">フォントサイズ（px）</span>
+      <input type="number" id="fontInput" value="48" min="16" max="120">
+    </div>
+    <div class="field">
+      <span class="field-label">テキスト揃え</span>
+      <button class="btn btn-align" id="alignBtn" onclick="toggleAlign()">左揃え</button>
+    </div>
+    <div class="field" style="margin-left:auto">
+      <button class="btn btn-start" onclick="startScroll()">▶ スクロール開始</button>
+    </div>
+  </div>
+
+  <!-- 保存 -->
+  <div class="save-row">
+    <div class="field">
+      <span class="field-label">保存名（任意）</span>
+      <input type="text" id="saveName" placeholder="例: 曲名・演説タイトル">
+    </div>
+    <button class="btn btn-save" onclick="saveData()">💾 保存</button>
+  </div>
+
+  <!-- 保存済みリスト（下部） -->
+  <div class="section-label" style="margin-top:28px">保存済み</div>
+  <div id="savedList"></div>
+</div>
+
+<!-- スクロール画面 -->
+<div id="scroller">
+  <!-- 上部：保存名 -->
+  <div id="scrollTitle">
+    <span class="title-dot"></span>
+    <span class="title-text" id="scrollTitleText">—</span>
+  </div>
+
+  <div id="scrollContent">
+    <div id="textTrack"></div>
+  </div>
+
+  <!-- 下部コントロール -->
+  <div id="controls">
+    <button class="btn btn-stop" id="toggleBtn" onclick="toggleScroll()">⏸ 停止</button>
+    <button class="btn btn-exit" onclick="stopScroll()">✕ 終了</button>
+
+    <span class="ctrl-label">速度</span>
+    <input type="range" id="speedRange" min="0.5" max="10" step="0.5" value="3" oninput="changeSpeed(this.value)">
+    <span class="ctrl-val" id="speedDisplay">3</span>
+
+    <span class="ctrl-label">文字サイズ</span>
+    <input type="range" id="fontRange" min="16" max="120" value="48" oninput="changeFont(this.value)">
+    <span class="ctrl-val" id="fontDisplay">48px</span>
+
+    <button class="btn btn-ctrl-align" id="alignBtnScroll" onclick="toggleAlign()">左揃え</button>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'plotter_saves';
+  let scrolling = false;
+  let animId = null;
+  let pos = 0;
+  let speed = 3;
+  let textAlign = 'left';
+  let currentTitle = '';
+  let currentSaveId = null;
+
+  function toggleAlign() {
+    textAlign = textAlign === 'left' ? 'center' : 'left';
+    const label = textAlign === 'left' ? '左揃え' : '中央揃え';
+    document.getElementById('alignBtn').textContent = label;
+    document.getElementById('alignBtnScroll').textContent = label;
+    document.getElementById('textTrack').style.textAlign = textAlign;
+  }
+
+  // ---- 保存・読み込み ----
+  function getSaves() {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  }
+
+  function saveData() {
+    const text = document.getElementById('textInput').value.trim();
+    if (!text) { alert('テキストを入力してください'); return; }
+    const name = document.getElementById('saveName').value.trim()
+      || '無題 ' + new Date().toLocaleString('ja-JP');
+    const spd  = document.getElementById('speedInput').value;
+    const font = document.getElementById('fontInput').value;
+    const saves = getSaves();
+    saves.push({ id: Date.now(), name, text, speed: spd, font });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    document.getElementById('saveName').value = '';
+    renderSaves();
+  }
+
+  function loadData(id) {
+    const item = getSaves().find(s => s.id === id);
+    if (!item) return;
+    document.getElementById('textInput').value  = item.text;
+    document.getElementById('speedInput').value = item.speed;
+    document.getElementById('fontInput').value  = item.font;
+    currentTitle  = item.name;
+    currentSaveId = item.id;
+    window.scrollTo(0, 0);
+  }
+
+  function deleteData(id) {
+    if (!confirm('削除しますか？')) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(getSaves().filter(s => s.id !== id)));
+    renderSaves();
+  }
+
+  function renderSaves() {
+    const saves = getSaves();
+    const el = document.getElementById('savedList');
+    if (!saves.length) {
+      el.innerHTML = '<p class="saved-empty">保存済みのデータはありません</p>';
+      return;
+    }
+    el.innerHTML = `<div class="saved-list-wrap">` + saves.map(s => `
+      <div class="saved-item">
+        <span class="item-name" title="${escHtml(s.text.slice(0,80))}">${escHtml(s.name)}</span>
+        <span class="item-meta">速度 ${s.speed} / ${s.font}px</span>
+        <button class="btn-load" onclick="loadData(${s.id})">📂 呼び出す</button>
+        <button class="btn-del"  onclick="deleteData(${s.id})">削除</button>
+      </div>
+    `).join('') + `</div>`;
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ---- スクロール ----
+  function startScroll() {
+    const text = document.getElementById('textInput').value;
+    if (!text.trim()) { alert('テキストを入力してください'); return; }
+    speed = parseFloat(document.getElementById('speedInput').value) || 3;
+    const font = parseInt(document.getElementById('fontInput').value) || 48;
+
+    const track = document.getElementById('textTrack');
+    track.style.fontSize  = font + 'px';
+    track.style.textAlign = textAlign;
+    track.textContent     = text;
+
+    document.getElementById('speedRange').value   = speed;
+    document.getElementById('speedDisplay').textContent = speed;
+    document.getElementById('fontRange').value    = font;
+    document.getElementById('fontDisplay').textContent  = font + 'px';
+
+    // 保存名をタイトルバーに反映
+    const nameInput = document.getElementById('saveName').value.trim();
+    const titleText = currentTitle || nameInput || '無題';
+    document.getElementById('scrollTitleText').textContent = titleText;
+
+    pos = 0;
+    track.style.transform = 'translateY(0)';
+
+    document.getElementById('editor').style.display  = 'none';
+    document.getElementById('scroller').style.display = 'flex';
+
+    scrolling = true;
+    document.getElementById('toggleBtn').textContent = '⏸ 停止';
+    document.getElementById('toggleBtn').className   = 'btn btn-stop';
+    animate();
+  }
+
+  function animate() {
+    if (!scrolling) return;
+    pos -= speed * 0.2;
+    const track = document.getElementById('textTrack');
+    track.style.transform = `translateY(${pos}px)`;
+    const trackH = track.scrollHeight;
+    const viewH  = document.getElementById('scrollContent').clientHeight;
+    if (Math.abs(pos) >= trackH - viewH + 60) {
+      scrolling = false;
+      document.getElementById('toggleBtn').textContent = '▶ 再開';
+      return;
+    }
+    animId = requestAnimationFrame(animate);
+  }
+
+  function toggleScroll() {
+    scrolling = !scrolling;
+    document.getElementById('toggleBtn').textContent = scrolling ? '⏸ 停止' : '▶ 再開';
+    if (scrolling) animate();
+  }
+
+  // ---- タッチ操作 ----
+  let touchStartY = 0;
+  let touchStartPos = 0;
+  let isTouching = false;
+
+  document.getElementById('scrollContent').addEventListener('touchstart', e => {
+    isTouching = true;
+    scrolling = false;
+    cancelAnimationFrame(animId);
+    touchStartY   = e.touches[0].clientY;
+    touchStartPos = pos;
+  }, { passive: true });
+
+  document.getElementById('scrollContent').addEventListener('touchmove', e => {
+    if (!isTouching) return;
+    const dy = e.touches[0].clientY - touchStartY;
+    pos = touchStartPos + dy;
+    document.getElementById('textTrack').style.transform = `translateY(${pos}px)`;
+  }, { passive: true });
+
+  document.getElementById('scrollContent').addEventListener('touchend', () => {
+    isTouching = false;
+    // 自動スクロール再開
+    scrolling = true;
+    document.getElementById('toggleBtn').textContent = '⏸ 停止';
+    animate();
+  });
+
+  function stopScroll() {
+    scrolling = false;
+    cancelAnimationFrame(animId);
+
+    // スクロール画面で変更した速度・フォントを設定画面に反映
+    const latestSpeed = document.getElementById('speedRange').value;
+    const latestFont  = document.getElementById('fontRange').value;
+    document.getElementById('speedInput').value = latestSpeed;
+    document.getElementById('fontInput').value  = latestFont;
+
+    // 保存済みデータがあれば上書き
+    if (currentSaveId) {
+      const saves = getSaves();
+      const idx = saves.findIndex(s => s.id === currentSaveId);
+      if (idx !== -1) {
+        saves[idx].speed = latestSpeed;
+        saves[idx].font  = latestFont;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+        renderSaves();
+      }
+    }
+
+    document.getElementById('scroller').style.display = 'none';
+    document.getElementById('editor').style.display   = 'block';
+  }
+
+  function changeSpeed(v) {
+    speed = parseFloat(v);
+    document.getElementById('speedDisplay').textContent = v;
+  }
+
+  function changeFont(v) {
+    document.getElementById('textTrack').style.fontSize = v + 'px';
+    document.getElementById('fontDisplay').textContent  = v + 'px';
+  }
+
+  // 初期化
+  renderSaves();
+</script>
+</body>
+</html>
